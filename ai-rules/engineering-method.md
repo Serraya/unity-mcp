@@ -157,9 +157,7 @@ If multiple valid interpretations remain after reading the code, ask for the nex
 
 At handoff or readiness, reconcile each original requirement with the observed
 result, unmet items and accepted deviations. Carry approval scope and open
-acceptance downstream; a candidate is not automatic product authority. Use
-[requirement reconciliation](../../personal-knowledge-base/wiki/agent-workflows/patterns/result-report-integration.md#requirements-and-downstream-authority)
-in the existing task record, without a new register.
+acceptance downstream; a candidate is not automatic product authority. Record this comparison in the existing task record.
 
 Preserve original feedback wording, author and recoverable source reference
 before triage or migration. Attribute interpretations and later requests

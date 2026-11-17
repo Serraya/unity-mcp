@@ -5,9 +5,8 @@ This file is the always-on engineering contract for this repository.
 ## Shared Engineering Evidence Library
 
 - For a non-trivial architecture, performance, reliability, concurrency,
-  security, data-model, or technology-choice decision, search the canonical
-  `personal-knowledge-base` at
-  `/Users/sergejponomarov/Documents/GitHub/personal-knowledge-base` when external
+  security, data-model, or technology-choice decision, consult the local evidence library configured in the optional,
+  git-ignored `.private/evidence-library.md` when external
   claims or precedents could materially change the answer. The same trigger
   applies when introducing or materially expanding a shared owner,
   cross-surface policy, or validator whose responsibility or acceptance scope
@@ -31,9 +30,9 @@ This file is the always-on engineering contract for this repository.
   gap. Library guidance never authorizes project edits, rule changes,
   dependencies, external actions, or acceptance claims; validate any adopted
   recommendation against this project.
-- In the ordinary answer or existing task record, name the library pages that
-  materially influenced an eligible decision, or state that no relevant
-  library artifact was found. Do not create a separate task, report, trace, or
+- In private handoffs, cite the library material that influenced a decision.
+  In public files, cite shareable sources and describe the engineering reason.
+  Keep consumer identities, private links and machine paths in local records. Do not create a separate task, report, trace, or
   model call merely to prove that retrieval occurred.
 
 Load additional rule files only when the task touches those areas:

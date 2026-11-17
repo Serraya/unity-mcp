@@ -27,11 +27,11 @@ Load this when work touches stdio, HTTP, WebSocket, legacy Unity connection, ins
 ## Auxiliary Pipeline Discovery
 
 Keep fork MCP workflows on their existing owner. If a task uses an already
-configured Pipeline connection, follow the shared
-[tag-first discovery procedure](../../personal-knowledge-base/wiki/unity/patterns/unity-cli-and-third-party-mcp-coexistence.md#pipeline-command-discovery):
-tag index when useful, compact tag results, selected full schemas; known commands
+configured Pipeline connection, consult the tag index when useful, inspect compact tag results,
+then load the selected full schemas; known commands
 need no redundant discovery. Preserve exact-project/authentication, paging and
-mutation boundaries. The dated CLI limitation is in that owner; this does not
+mutation boundaries. Check version-specific CLI limitations against the configured
+version and the current discovery guidance. This procedure does not
 install Pipeline, add a wrapper, or authorize eval/code reload in test projects.
 
 ## Diagnostics
