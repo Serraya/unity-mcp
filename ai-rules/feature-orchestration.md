@@ -71,7 +71,7 @@ Use one task type per packet unless the scope is very small.
 - **Read-Only Audit** - inspect code/config/docs and report findings, risks, and a recommended next task. No edits. Must state "no files changed".
 - **Implementation** - edit files inside the write scope only. Must not change shared contracts, schemas, registries, or transport behavior unless the packet explicitly assigns that responsibility.
 - **Verification** - review a completed implementation against the acceptance criteria. Read-only unless the packet allows a small docs/result update. Reports pass/fail with file/line issues and a proposed next task on fail.
-- **Diagnostic Isolation** - read-only instrumentation after two failed implementation attempts on the same surface. The packet includes failure history, competing hypotheses with discriminating signals, and a decision tree mapping each confirmed hypothesis to one mechanical next fix. A diagnostic pass that returns implementation changes beyond probes violates the contract.
+- **Diagnostic Isolation** - scoped probes when the observed result contradicts the proposed cause or an expected effect is absent. The packet includes failure history, competing hypotheses with discriminating signals, and a decision tree mapping each confirmed hypothesis to one mechanical next fix. A diagnostic pass that returns implementation changes beyond probes violates the contract.
 
 ## Parallelization
 
@@ -161,7 +161,7 @@ After worker results return, the orchestrator must:
 - after any commit, reconcile the full unstaged, staged, deleted, and untracked
   path set under `§ Worktree Reconciliation By Role` before advancing the queue
 
-Do not mark a task accepted from worker confidence alone. Acceptance requires a reviewed diff plus verification evidence or an explicitly documented verification gap.
+A worker may return a reviewed change with a required check pending. The coordinator keeps the requested outcome open, records what passed and assigns the outstanding check and next action. Accept the outcome when the evidence covers it.
 
 Two standing disciplines for review and handoff:
 
@@ -178,7 +178,7 @@ Do not create tasks that:
 - let a worker choose between competing contract or schema interpretations without prior approval
 - omit required handoff evidence when the delegation crosses a context,
   consequential acceptance, or release boundary
-- continue with a third implementation brief after two failed attempts on the same surface; brief a Diagnostic Isolation task instead
+- issue another repair brief from a contradicted explanation before a diagnostic distinguishes the remaining causes
 - authorize a fallback, compatibility shim, or defensive patch before a diagnostic pass has confirmed the underlying owner is actually broken
 - freeze a proposed mechanism, package pin, compatibility path, registry
   exception, guard, exclusion, fallback, or legacy transport without naming the

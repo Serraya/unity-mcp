@@ -108,7 +108,7 @@ That list names the evasions seen so far, not the boundary. The rule is the clas
 
 ## Refactor Trigger
 
-If two fixes in the same subsystem are required to address symptoms of the same bug or change class, stop and refactor around the real ownership boundary instead of applying a third patch.
+When related symptoms recur, trace them to their owners. Refactor at a shared boundary when evidence shows that it causes the failures. Repair independent defects at their respective owners.
 
 Examples:
 
@@ -130,7 +130,7 @@ A fired trigger requires an explicit keep / extract-first / split-into-follow-up
 
 ## No-Effect Patch Gate
 
-If a change should observably affect behavior, schema, or output but the next check shows no effect, stop the patch loop. First prove which layer actually ran:
+If a check contradicts the proposed cause or a repair leaves behavior, schema or output unchanged, pause behavior changes. Establish which layer ran:
 
 - the MCP client is talking to the edited server code, not a stale stdio process or an old negotiated tool list;
 - the consumer project imports this local fork, not a published package pin or a PackageCache copy;
@@ -138,7 +138,7 @@ If a change should observably affect behavior, schema, or output but the next ch
 - the request went through the transport path that was edited (stdio vs HTTP/WebSocket);
 - the test or probe exercises the edited layer rather than a stub or fixture.
 
-After a no-effect edit, the next action is diagnostics or a blocker report, not another blind patch.
+Use the smallest probe that distinguishes the remaining causes before choosing another repair. If the observation is unavailable, report what is needed and who can obtain it.
 
 A no-effect result is not automatic permission to revert. If the edit is a valid in-scope correction, keep it and report that it did not resolve the current repro. If it is out of scope or unverified, ask before undoing it.
 

@@ -78,10 +78,8 @@ Load additional rule files only when the task touches those areas:
 
 ## Hard Stops
 
-Countable limits that override "I think this fix is right". They restate the gates in `ai-rules/engineering-method.md` as counts, so they cannot be argued away in the moment. When one triggers, stop and report — do not keep editing.
-
 - **At most one unverified behavior patch per symptom.** A fix with no evidence from the layer that owns the behavior is allowed once. Passing Python tests are not C# compile evidence, a C# handler working through `batch_execute` is not client-visible schema evidence, and one transport passing is not evidence for the other. Still unconfirmed after that one patch → the next deliverable is a diagnostic plan, not a second patch.
-- **Two attempts on one symptom → diagnose, never patch a third time.** Count attempts per symptom across the whole task, including earlier attempts recorded in packets, result reports, or this thread — not per session. The same applies immediately to any edit that should change the result but produces no observable effect (see `§ No-Effect Patch Gate`, which lists the stale-process and stale-pin causes to rule out first).
+- **Reassess when evidence contradicts the explanation or a repair has no observable effect.** Carry earlier observations across handoffs and use the [no-effect patch gate](ai-rules/engineering-method.md#no-effect-patch-gate) before changing behavior again.
 - **Prove the owner before editing.** While more than one root cause is plausible — Unity discovery, transport, Python registration, or client cache — the only allowed edit is a scoped diagnostic. Naming a likely layer is not proving it.
 - **A valid forbidden pattern beats your fix idea.** A prohibition protecting a
   current compatibility, safety, or authority boundary wins. A stale packet fact
@@ -171,7 +169,7 @@ Skip this ceremony only for tiny mechanical edits such as typo fixes or local co
 - C# Unity package changes require Unity compile evidence when the package is imported into a Unity project. If that is not possible in the current turn, say exactly why and what evidence is still needed.
 - Do not claim MCP client schema visibility unless it was verified through `tools/list`, `tool_search`, FastMCP schema output, or equivalent client-visible introspection.
 - Do not shell-launch Unity for routine compile verification unless the user explicitly asks for that environment-level operation. Prefer an already-running Unity Editor plus MCP/Console evidence, or ask for user-run Unity Test Runner output.
-- If a task cannot be fully verified because app/package pins were not updated, report that as a remaining verification gap instead of implying success.
+- If a required check is pending, keep the requested outcome open. Report what passed, who can run the missing check and the next action. For example, a client still loading an earlier package cannot verify an Editor change.
 - A single performance, timing, reconnect, or concurrency run may prove possibility or expose a mechanism; it does not establish frequency, regression magnitude, or population behavior. Match repetitions, environment capture, and uncertainty reporting to the claim and risk. Scheduler fairness, transport reliability, and domain-reload recovery are the recurring cases here — one green run is not a fairness or stability claim.
 
 - **Enable the repository hooks once per clone:** `git config core.hooksPath .githooks`. The hook runs `scripts/check-rule-map.py` when rule-map inputs are staged; use `.githooks/pre-commit --all` for a deliberate full check. It fails if a rule file is unreachable, a pointer is broken, or the root map exceeds its context budget. Git does not enable tracked hook directories automatically.
