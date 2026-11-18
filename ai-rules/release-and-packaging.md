@@ -18,6 +18,7 @@ Load this when work touches versions, packaging, publishing, generated release a
 ## Publishing Scripts
 
 - Release helpers live under `tools/`.
+- Beta pushes run the test and Unity versioning jobs. Keep PyPI uploads out of push workflows; registry releases require a separately selected release and verification of the exact package candidate.
 - Read the script before running it. Many release scripts mutate versions, generated package contents, or remote state.
 - Do not publish, tag, push, or upload without explicit user request.
 
