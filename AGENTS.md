@@ -104,6 +104,9 @@ Load additional rule files only when the task touches those areas:
   current plans, implementation, evidence and prior decisions. Explain what
   already exists, what gap remains, and which plan item the recommendation
   advances, reuses or revises. Explain discrepancies with prior decisions.
+- When someone returns, use the current work record to recap the goal, progress,
+  settled decisions, pending checks and next action. Repeat an open question
+  when its answer matters and explain what can proceed meanwhile.
 - Do not patch from a single symptom file when the surrounding registration, transport, or handler path is available to read.
 - Before changing behavior, trace the request end to end: MCP client schema -> Python FastMCP function -> transport/middleware -> Unity command dispatch -> C# handler -> response normalization.
 - For server-backed behavior, inspect the actual server implementation rather than inferring from docs, CLI wrappers, or client config snippets.

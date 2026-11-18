@@ -55,14 +55,15 @@ When adapting or challenging a packet, name the exact clause to collapse, the
 evidence, and why no result can change the decision. Do not attribute intent or
 use unsupported labels such as `overspecified`, `noise`, or `costly`.
 
-After one evidence-linked correction, a comparable controllable coordinator
-defect on a later task may change role eligibility only when the agent had a
-fair opportunity to apply the correction. The program owner decides removal;
-external blockers and legitimate consequential scope do not count as repeats.
-Bounded worker/reviewer eligibility is separate. Restore coordinator eligibility
-only after an independently graded, predefined eval set covers both compact and
-legitimately consequential briefs; record the role failure class, not a
-permanent model or vendor blacklist.
+If a coordination mistake recurs after a fair chance to correct it, the program
+owner decides whether to pause or reassign the work. External blockers and
+the justified scope of a consequential task do not count as repeats.
+
+When coordination changes hands, the program owner names the new coordinator.
+Point them to the current plan, decisions, evidence and open questions in the
+existing work record. The new coordinator owns follow-through. If a recurring
+failure prompted the change, check the next comparable piece of work against
+the original observation. A wait for a build or decision keeps the current owner.
 
 ## Task Types
 
