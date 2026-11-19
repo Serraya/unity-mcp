@@ -25,7 +25,8 @@ creating a task/result pair is not a completion predicate.
 
 A routine known-owner brief starts with the task type, observable and done
 predicate, owner/source of truth, exact scope/non-scope and preserved overlaps,
-acceptance route, material budget/blockers, and handoff destination. Retain
+acceptance route and handoff destination. For repeated or costly work, set a
+limit and name the observation that ends the loop. Retain
 applicable compatibility/release consequence, protected invariants, and the
 material approval boundary. High-authority release, external, or consumer-write
 work states exact authorization, target, side effect, and rollback. Add the
@@ -76,7 +77,7 @@ Use one task type per packet unless the scope is very small.
 - **Read-Only Audit** - inspect code/config/docs and report findings, risks, and a recommended next task. No edits. Must state "no files changed".
 - **Implementation** - edit files inside the write scope only. Must not change shared contracts, schemas, registries, or transport behavior unless the packet explicitly assigns that responsibility.
 - **Verification** - review a completed implementation against the acceptance criteria. Read-only unless the packet allows a small docs/result update. Reports pass/fail with file/line issues and a proposed next task on fail.
-- **Diagnostic Isolation** - scoped probes when the observed result contradicts the proposed cause or an expected effect is absent. The packet includes failure history, competing hypotheses with discriminating signals, and a decision tree mapping each confirmed hypothesis to one mechanical next fix. A diagnostic pass that returns implementation changes beyond probes violates the contract.
+- **Diagnostic Isolation** - scoped probes when the observed result contradicts the proposed cause or an expected effect is absent. Record the failed explanation, credible remaining causes and the observation that decides the next action. If the evidence isolates one cause, show how. A diagnostic pass that returns implementation changes beyond probes violates the contract.
 
 ## Parallelization
 
@@ -116,7 +117,7 @@ or a sentence such as "remaining unrelated changes" does not satisfy it.
 
 ## Worker Prompt Shape
 
-When spawning or assigning a worker, include at minimum:
+Use the brief above. A routine lookup can fit in a paragraph. For example:
 
 ```md
 You are not alone in the codebase. Do not revert or overwrite other changes.
@@ -131,10 +132,10 @@ Load these rules:
 Do not load:
 - ai-rules/feature-orchestration.md
 
-Write scope / Read-only context / Goal / Protected invariant and restriction
-provenance / Adaptive execution lane / Actual approval or stop boundary /
-Non-scope / Budget / Optional result-report path and required fields when a
-persistent handoff is justified.
+Goal and owner / Read or write scope / What to preserve / Check and report back to whom.
+For repeated or costly work, give a limit and the observation that ends the loop.
+For consequential work, state the actual approval or stop boundary. Include a
+result-report path only when persistent evidence is needed.
 ```
 
 ## Result And Artifact Placement
