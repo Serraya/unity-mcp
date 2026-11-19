@@ -57,8 +57,8 @@ Reuse sufficient coverage and the execution cadence below.
 Close each named claim when its complete required evidence route passes.
 Static or deterministic checks can close claims they fully exercise; rendered,
 native-input, lifecycle, build, deployment and design claims retain their
-corresponding predicates. Report remaining claims separately; do not request a
-human check for an unrelated layer.
+corresponding checks. If a required check is pending, keep the requested outcome
+open and name the check, its owner and next action. Skip unrelated checks.
 
 A failure in the production owner under valid inputs, with an established
 ordinary entry/binding path, can prove a code defect using controlled external

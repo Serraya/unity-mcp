@@ -1,6 +1,6 @@
 # Feature Orchestration
 
-Load this only when splitting fork work into delegated worker tasks or integrating their results. A worker implementing one bounded brief must not load this file.
+Load this when selecting an independent review, splitting fork work into delegated worker tasks or integrating their results. A worker implementing one bounded brief must not load this file.
 
 ## Coordinator and feature ownership
 
@@ -9,6 +9,10 @@ owner; the coordinator preserves requests, dependencies and acceptance. A bounde
 integration correction needs explicit ownership and rechecking, with no concurrent
 writer. Direct single-owner work remains valid. Reuse persistent feature chats for continuing work, bounded subagents for isolated
 questions, and create/message chats only under the applicable user authorization.
+For a consequential tool-contract, transport or release decision, use a fresh
+non-author reviewer to challenge the evidence. The coordinator owns integration
+and final acceptance. A bounded routine change can finish on the reviewed diff
+and its focused check.
 Selected model handoffs retain their route; no silent substitution.
 
 ## Delegation Briefs And Persistent Packets

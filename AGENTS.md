@@ -38,7 +38,7 @@ This file is the always-on engineering contract for this repository.
 Load additional rule files only when the task touches those areas:
 
 - `ai-rules/engineering-method.md` - default workflow for implementation, refactors, bug fixes, investigations, behavior changes, and cross-file work.
-- `ai-rules/feature-orchestration.md` - orchestrator-only rules for splitting fork work into bounded worker tasks and integrating results. Load only when delegating; workers do not load it.
+- `ai-rules/feature-orchestration.md` - the owner loads this when delegating, integrating results or selecting independent review for a consequential tool-contract, transport or release decision. A worker implementing a bounded brief can skip it.
 - `ai-rules/project-knowledge.md` - compact index for durable, verified project facts. Read it first, then load only the relevant `ai-rules/knowledge/*.md` domain file(s).
 - `ai-rules/python-server.md` - FastMCP server tools, resources, middleware, CLI, tests, and Python models.
 - `ai-rules/unity-editor-package.md` - Unity C# Editor package tools/resources, command registry, package assets, editor UI, and Unity compatibility.
@@ -139,9 +139,9 @@ Load additional rule files only when the task touches those areas:
   transfer integrity, concurrency checks, and replay/approval contracts. Those
   mechanisms do not create a blanket manual evidence requirement.
 - Before repeated-build or A/B work, name the intended variable, measured
-  boundary, must-match controls, allowed differences, and invalidators. Before
-  asking a person for a build, deploy, upload, or repro, state what decision
-  each possible result can change; if none changes, do not request it. Stop
+  boundary, must-match controls, allowed differences, and invalidators. For a
+  human diagnostic check, name the missing observation and the decision it changes.
+  For authorized delivery, name the artifact, target and confirmation of receipt. Stop
   expensive verification when its named claim closes.
 - Run a whole verification instrument once per relevant edit or integration
   boundary. Repeat it only when a different instrument can change the decision
