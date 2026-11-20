@@ -4,13 +4,21 @@ This file is the always-on engineering contract for this repository.
 
 ## Shared Engineering Evidence Library
 
-- For a non-trivial architecture, performance, reliability, concurrency,
-  security, data-model, or technology-choice decision, consult the local evidence library configured in the optional,
-  git-ignored `.private/evidence-library.md` when external
-  claims or precedents could materially change the answer. The same trigger
-  applies when introducing or materially expanding a shared owner,
-  cross-surface policy, or validator whose responsibility or acceptance scope
-  could change the decision.
+- Before choosing a runtime dependency, asset, model or service, changing
+  stored data or a shared tool contract, introducing metered access, or
+  adding or expanding a shared owner or validator, ask which unanswered question could
+  change the choice. Start with current behavior and consumers. Check relevant
+  precedents in the optional library configured in `.private/evidence-library.md`
+  and verify decisive external claims in current primary sources. Use it for
+  other consequential architecture, performance, reliability, concurrency,
+  security and cross-surface policy choices when a precedent could help.
+- If all options share an assumption whose failure would mean significant
+  rework, ask a fresh investigator to assess the goal, constraints and evidence
+  before sharing the preferred option. Keep the supported choice, reason, next
+  check and owner at the top of the existing handoff. Stop when the choice or
+  decisive local check is clear. Specify what would reopen it and revisit it
+  when observed. Verify observable caller behavior independently of the proposed
+  implementation. Routine corrections use a focused check.
 - Before a non-mechanical refactor or triggered ownership review, search this
   library for the affected responsibility or failure class before selecting the
   boundary. Reuse a current lookup for the same decision; purely mechanical

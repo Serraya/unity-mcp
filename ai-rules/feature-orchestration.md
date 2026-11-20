@@ -117,6 +117,8 @@ or a sentence such as "remaining unrelated changes" does not satisfy it.
 
 ## Worker Prompt Shape
 
+For [technical research](../AGENTS.md#shared-engineering-evidence-library), send the question and evidence before the favored solution.
+
 Use the brief above. A routine lookup can fit in a paragraph. For example:
 
 ```md
