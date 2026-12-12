@@ -833,7 +833,7 @@ jobs:
           set -euo pipefail
           missing=()
           for id in T-A T-B T-C T-D T-E T-F T-G T-H T-I T-J; do
-            [[ -s "reports/${id}_results.xml" ]] || missing+=("$id")
+            [[ -s "reports/${id}_results.xml" || -s "reports/_staging/${id}_results.xml" ]] || missing+=("$id")
           done
           if (( ${#missing[@]} )); then
             echo "::error::Still missing T fragments: ${missing[*]}"
@@ -964,8 +964,8 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET, re, os
+          import xml.etree.ElementTree as ET, re
+          from tools.claude_nl_results import fragment_paths, id_from_filename
 
           RULES = [
             ("NL-0", r"\b(NL-0|Baseline|State\s*Capture)\b"),
@@ -1012,26 +1012,12 @@ jobs:
                 return tid
             return n
 
-          def id_from_filename(p: Path):
-            n = p.name
-            m = re.match(r'NL-?(\d+)_results\.xml$', n, re.I)
-            if m:
-              return f"NL-{int(m.group(1))}"
-            m = re.match(r'T-?([A-J])_results\.xml$', n, re.I)
-            if m:
-              return f"T-{m.group(1).upper()}"
-            m = re.match(r'GO-?(\d+)_results\.xml$', n, re.I)
-            if m:
-              return f"GO-{int(m.group(1))}"
-            return None
-
-          frags = list(sorted(Path("reports").glob("*_results.xml")))
-          for frag in frags:
+          for frag in fragment_paths():
             try:
               tree = ET.parse(frag); root = tree.getroot()
-            except Exception:
+            except (ET.ParseError, ValueError, LookupError):
               continue
-            if root.tag != "testcase":
+            if root.tag != "testcase" or root.find(".//testcase") is not None:
               continue
             file_id = id_from_filename(frag)
             old = root.get("name") or ""
@@ -1058,65 +1044,31 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          import re
-          import shutil
+          from tools.claude_nl_results import REQUIRED_IDS, fragment_paths, id_from_case, id_from_filename
 
-          DESIRED = ["NL-0","NL-1","NL-2","NL-3","NL-4","T-A","T-B","T-C","T-D","T-E","T-F","T-G","T-H","T-I","T-J","GO-0","GO-1","GO-2","GO-3","GO-4","GO-5","GO-6","GO-7","GO-8","GO-9","GO-10"]
           seen = set()
-          bad = set()
-          def id_from_filename(p: Path):
-            n = p.name
-            m = re.match(r'NL-?(\d+)_results\.xml$', n, re.I)
-            if m:
-              return f"NL-{int(m.group(1))}"
-            m = re.match(r'T-?([A-J])_results\.xml$', n, re.I)
-            if m:
-              return f"T-{m.group(1).upper()}"
-            m = re.match(r'GO-?(\d+)_results\.xml$', n, re.I)
-            if m:
-              return f"GO-{int(m.group(1))}"
-            return None
 
-          for p in Path("reports").glob("*_results.xml"):
+          # Leave malformed files in place for assembly and artifact collection.
+          for p in fragment_paths():
             fid = id_from_filename(p)
-            try:
-              r = ET.parse(p).getroot()
-            except Exception:
-              # If the file exists but isn't parseable, preserve it for debugging and
-              # treat it as a failing (malformed) fragment rather than "not produced".
-              if fid in DESIRED and p.exists() and p.stat().st_size > 0:
-                staging = Path("reports/_staging")
-                staging.mkdir(parents=True, exist_ok=True)
-                preserved = staging / f"{fid}_malformed.xml"
-                try:
-                  shutil.copyfile(p, preserved)
-                except Exception:
-                  pass
-                bad.add(fid)
-              continue
-            # Count by filename id primarily; fall back to testcase name if needed
-            if fid in DESIRED:
+            if fid in REQUIRED_IDS:
               seen.add(fid)
               continue
+            try:
+              r = ET.parse(p).getroot()
+            except (ET.ParseError, ValueError, LookupError):
+              continue
             if r.tag == "testcase":
-              name = (r.get("name") or "").strip()
-              for d in DESIRED:
-                if name.startswith(d):
-                  seen.add(d)
-                  break
+              seen.add(id_from_case(r))
 
           Path("reports").mkdir(parents=True, exist_ok=True)
-          for d in DESIRED:
+          for d in REQUIRED_IDS:
             if d in seen:
               continue
             frag = Path(f"reports/{d}_results.xml")
             tc = ET.Element("testcase", {"classname":"UnityMCP.NL-T", "name": d})
-            if d in bad:
-              fail = ET.SubElement(tc, "failure", {"message":"malformed xml"})
-              fail.text = "The agent wrote a fragment file, but it was not valid XML (parse failed). See reports/_staging/*_malformed.xml for the preserved original."
-            else:
-              fail = ET.SubElement(tc, "failure", {"message":"not produced"})
-              fail.text = "The agent did not emit a fragment for this test."
+            fail = ET.SubElement(tc, "failure", {"message":"not produced"})
+            fail.text = "The agent did not emit a fragment for this test."
             ET.ElementTree(tc).write(frag, encoding="utf-8", xml_declaration=False)
             print(f"backfill: {d}")
           PY
@@ -1125,9 +1077,9 @@ jobs:
         if: always()
         run: |
           python3 - <<'PY'
-          from pathlib import Path
+          from tools.claude_nl_results import fragment_paths
           import xml.etree.ElementTree as ET
-          for p in sorted(Path('reports').glob('*_results.xml')):
+          for p in fragment_paths():
               try:
                   r = ET.parse(p).getroot()
                   if r.tag == 'testcase':
@@ -1145,6 +1097,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
           import re, os
+          from tools.claude_nl_results import fragment_paths, id_from_case, id_from_filename, outcome
 
           def localname(tag: str) -> str:
               return tag.rsplit('}', 1)[-1] if '}' in tag else tag
@@ -1159,76 +1112,35 @@ jobs:
           if suite is None:
               raise SystemExit(0)
 
-          def id_from_filename(p: Path):
-              n = p.name
-              m = re.match(r'NL-?(\d+)_results\.xml$', n, re.I)
-              if m:
-                  return f"NL-{int(m.group(1))}"
-              m = re.match(r'T-?([A-J])_results\.xml$', n, re.I)
-              if m:
-                  return f"T-{m.group(1).upper()}"
-              m = re.match(r'GO-?(\d+)_results\.xml$', n, re.I)
-              if m:
-                  return f"GO-{int(m.group(1))}"
-              return None
-
-          def id_from_system_out(tc):
-              so = tc.find('system-out')
-              if so is not None and so.text:
-                  m = re.search(r'\b(NL-\d+|T-[A-Z]|GO-\d+)\b', so.text)
-                  if m:
-                      return m.group(1)
-              return None
-
-          fragments = sorted(Path('reports').glob('*_results.xml'))
-          report_names = {p.name for p in fragments}
-          fragments += sorted(p for p in Path('reports/_staging').glob('*_results.xml') if p.name not in report_names)
+          fragments = fragment_paths()
           if fragments:
               print("merge fragments:", ", ".join(p.as_posix() for p in fragments))
           added = 0
           renamed = 0
 
           for frag in fragments:
-              tcs = []
-              try:
-                  froot = ET.parse(frag).getroot()
-                  if localname(froot.tag) == 'testcase':
-                      tcs = [froot]
-                  else:
-                      tcs = list(froot.findall('.//testcase'))
-              except Exception:
-                  txt = Path(frag).read_text(encoding='utf-8', errors='replace')
-                  # Extract all testcase nodes from raw text
-                  nodes = re.findall(r'<testcase[\s\S]*?</testcase>', txt, flags=re.DOTALL)
-                  for m in nodes:
-                      try:
-                          tcs.append(ET.fromstring(m))
-                      except Exception:
-                          pass
-
-              # Guard: keep only the first testcase from each fragment
-              if len(tcs) > 1:
-                  tcs = tcs[:1]
-
               test_id = id_from_filename(frag)
-
-              for tc in tcs:
-                  current_name = tc.get('name') or ''
-                  tid = test_id or id_from_system_out(tc)
-                  # Enforce filename-derived ID as prefix; repair names if needed
-                  if tid and not re.match(r'^\s*(NL-\d+|T-[A-Z]|GO-\d+)\b', current_name):
-                      title = current_name.strip()
-                      new_name = f'{tid} — {title}' if title else tid
-                      tc.set('name', new_name)
-                  elif tid and not re.match(rf'^\s*{re.escape(tid)}\b', current_name):
-                      # Replace any wrong leading ID with the correct one
-                      title = re.sub(r'^\s*(NL-\d+|T-[A-Z]|GO-\d+)\s*[—–:\-]\s*', '', current_name).strip()
-                      new_name = f'{tid} — {title}' if title else tid
-                      tc.set('name', new_name)
-                      renamed += 1
-                  suite.append(tc)
-                  added += 1
-                  print(f"merge add: {frag.name} -> {tc.get('name')}")
+              try:
+                  tc = ET.parse(frag).getroot()
+                  for node in tc.iter():
+                      node.tag = localname(node.tag)
+                  if tc.tag != 'testcase' or len(list(tc.iter('testcase'))) != 1:
+                      raise ValueError('Expected exactly one <testcase> root per fragment')
+              except (ET.ParseError, ValueError, LookupError) as exc:
+                  # Fail closed without discarding the original fragment or a later failure.
+                  tc = ET.Element('testcase', {'name': test_id or frag.stem, 'classname': 'UnityMCP.NL-T'})
+                  reason = 'malformed fragment' if isinstance(exc, ValueError) else 'malformed xml'
+                  failure = ET.SubElement(tc, 'failure', {'message': reason})
+                  failure.text = f'{frag.as_posix()}: {exc}. See the original fragment in the reports artifact.'
+              current_name = (tc.get('name') or '').strip()
+              tid = test_id or id_from_case(tc)
+              if tid and not re.match(rf'^{re.escape(tid)}\b', current_name):
+                  title = re.sub(r'^(NL-\d+|T-[A-Z]|GO-\d+)\s*[—–:\-]\s*', '', current_name).strip()
+                  tc.set('name', f'{tid} — {title}' if title else tid)
+                  renamed += 1
+              suite.append(tc)
+              added += 1
+              print(f"merge add: {frag.name} -> {tc.get('name')}")
 
           if added:
               # Drop bootstrap placeholder and recompute counts
@@ -1236,11 +1148,11 @@ jobs:
                   if (tc.get('name') or '') == 'NL-Suite.Bootstrap':
                       suite.remove(tc)
               testcases = suite.findall('.//testcase')
-              failures_cnt = sum(1 for tc in testcases if (tc.find('failure') is not None or tc.find('error') is not None))
+              outcomes = [outcome(tc) for tc in testcases]
               suite.set('tests', str(len(testcases)))
-              suite.set('failures', str(failures_cnt))
-              suite.set('errors', '0')
-              suite.set('skipped', '0')
+              suite.set('failures', str(outcomes.count('failure')))
+              suite.set('errors', str(outcomes.count('error')))
+              suite.set('skipped', str(outcomes.count('skipped')))
               tree.write(src, encoding='utf-8', xml_declaration=True)
               print(f"Appended {added} testcase(s); renamed {renamed} to canonical NL/T names.")
           PY
@@ -1254,6 +1166,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
           import os, re
+          from tools.claude_nl_results import id_from_filename
 
           def localname(tag: str) -> str:
               return tag.rsplit('}', 1)[-1] if '}' in tag else tag
@@ -1267,13 +1180,6 @@ jobs:
           suite = root.find('./*') if localname(root.tag) == 'testsuites' else root
           if suite is None:
               raise SystemExit(0)
-
-          def id_from_filename(p: Path):
-              n = p.name
-              m = re.match(r'GO-?(\d+)_results\.xml$', n, re.I)
-              if m:
-                  return f"GO-{int(m.group(1))}"
-              return None
 
           expected = set()
           for p in list(Path("reports").glob("GO-*_results.xml")) + list(Path("reports/_staging").glob("GO-*_results.xml")):
@@ -1302,7 +1208,8 @@ jobs:
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
-          import os, html, re
+          import os, html
+          from tools.claude_nl_results import badge, id_from_case, outcome, required_results, required_status
 
           def localname(tag: str) -> str:
               return tag.rsplit('}', 1)[-1] if '}' in tag else tag
@@ -1320,28 +1227,7 @@ jobs:
           suite = root.find('./*') if localname(root.tag) == 'testsuites' else root
           cases = [] if suite is None else list(suite.findall('.//testcase'))
 
-          def id_from_case(tc):
-              n = (tc.get('name') or '')
-              m = re.match(r'\s*(NL-\d+|T-[A-Z]|GO-\d+)\b', n)
-              if m:
-                  return m.group(1)
-              so = tc.find('system-out')
-              if so is not None and so.text:
-                  m = re.search(r'\b(NL-\d+|T-[A-Z]|GO-\d+)\b', so.text)
-                  if m:
-                      return m.group(1)
-              return None
-
-          id_status = {}
-          name_map = {}
-          for tc in cases:
-              tid = id_from_case(tc)
-              ok = (tc.find('failure') is None and tc.find('error') is None)
-              if tid and tid not in id_status:
-                  id_status[tid] = ok
-                  name_map[tid] = (tc.get('name') or tid)
-
-          desired = ['NL-0','NL-1','NL-2','NL-3','NL-4','T-A','T-B','T-C','T-D','T-E','T-F','T-G','T-H','T-I','T-J','GO-0','GO-1','GO-2','GO-3','GO-4','GO-5','GO-6','GO-7','GO-8','GO-9','GO-10']
+          results = required_results(cases)
           default_titles = {
               'NL-0': 'Baseline State Capture',
               'NL-1': 'Core Method Operations',
@@ -1371,60 +1257,41 @@ jobs:
               'GO-10': 'Deprecation Warnings',
           }
 
-          def display_name(test_id: str) -> str:
-              # Prefer the emitted testcase "name" attribute (it may already include ID + title).
-              n = (name_map.get(test_id) or '').strip()
-              if n:
-                  return n
-              t = (default_titles.get(test_id) or '').strip()
-              return f"{test_id} — {t}" if t else test_id
-
           total = len(cases)
-          failures = sum(1 for tc in cases if (tc.find('failure') is not None or tc.find('error') is not None))
-          passed = total - failures
+          statuses = [badge(tc) for tc in cases]
+          failures = statuses.count('FAIL')
+          skipped = statuses.count('SKIPPED')
+          passed = statuses.count('PASS')
 
           lines = []
           lines += [
               '# Unity NL/T Editing Suite Test Results',
               '',
-              f'Totals: {passed} passed, {failures} failed, {total} total',
+              f'Totals: {passed} passed, {failures} failed, {skipped} skipped, {total} total',
               '',
               '## Test Checklist'
           ]
-          for p in desired:
-              st = id_status.get(p, None)
-              label = display_name(p)
-              lines.append(f"- [x] {label}" if st is True else (f"- [ ] {label} (fail)" if st is False else f"- [ ] {label} (not run)"))
+          for tid, matches in results.items():
+              status = required_status(matches)
+              if status == 'DUPLICATE':
+                  lines.append(f"- [ ] {tid} (duplicate: {len(matches)} results)")
+                  continue
+              label = (matches[0].get('name') or tid) if matches else f"{tid} — {default_titles[tid]}"
+              suffix = {'FAIL': 'fail', 'SKIPPED': 'skipped', 'MISSING': 'not run'}
+              lines.append(f"- [x] {label}" if status == 'PASS' else f"- [ ] {label} ({suffix[status]})")
           lines.append('')
 
           lines.append('## Test Details (trimmed)')
 
-          def order_key(n: str):
-              if n.startswith('NL-'):
-                  try:
-                      return (0, int(n.split('-')[1]))
-                  except:
-                      return (0, 999)
-              if n.startswith('T-') and len(n) > 2:
-                  return (1, ord(n[2]))
-              if n.startswith('GO-'):
-                  try:
-                      return (2, int(n.split('-')[1]))
-                  except:
-                      return (2, 999)
-              return (3, n)
-
           MAX_CHARS = 800
           MAX_LINES = 8
-          seen = set()
-          for tid in sorted(id_status.keys(), key=order_key):
-              seen.add(tid)
-              tc = next((c for c in cases if (id_from_case(c) == tid)), None)
-              if not tc:
-                  continue
-              title = name_map.get(tid, tid)
-              status_badge = "PASS" if id_status[tid] else "FAIL"
-              lines.append(f"### {title} — {status_badge}")
+          ordered = [tc for matches in results.values() for tc in matches]
+          ordered.extend(tc for tc in cases if id_from_case(tc) not in results)
+          for tc in ordered:
+              title = tc.get('name') or id_from_case(tc) or '(unnamed)'
+              lines.append(f"### {title} — {badge(tc)}")
+              if id_from_case(tc) is None:
+                  lines.append('(unmapped test id)')
               so = tc.find('system-out')
               text = '' if so is None or so.text is None else html.unescape(so.text.replace('\r\n','\n'))
               if text.strip():
@@ -1443,7 +1310,8 @@ jobs:
                   lines += [fence, t, fence]
               else:
                   lines.append('(no system-out)')
-              node = tc.find('failure') or tc.find('error')
+              tag = outcome(tc)
+              node = tc.find(tag) if tag != 'passed' else None
               if node is not None:
                   msg = (node.get('message') or '').strip()
                   body = (node.text or '').strip()
@@ -1453,29 +1321,19 @@ jobs:
                       lines.append(f"- Detail: {body.splitlines()[0][:500]}")
               lines.append('')
 
-          for tc in cases:
-              if id_from_case(tc) in seen:
-                  continue
-              title = tc.get('name') or '(unnamed)'
-              status_badge = "PASS" if (tc.find('failure') is None and tc.find('error') is None) else "FAIL"
-              lines.append(f"### {title} — {status_badge}")
-              lines.append('(unmapped test id)')
-              lines.append('')
-
           md_out.write_text('\n'.join(lines), encoding='utf-8')
           PY
 
-      # ---------- CI gate: fail job if any NL/T test missing or failed ----------
+      # ---------- CI gate: exactly one passing result per required test ----------
       - name: Fail CI if NL/T incomplete or failed
         if: always()
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, re, sys
+          import os, sys
           from pathlib import Path
           import xml.etree.ElementTree as ET
-
-          desired = ['NL-0','NL-1','NL-2','NL-3','NL-4','T-A','T-B','T-C','T-D','T-E','T-F','T-G','T-H','T-I','T-J','GO-0','GO-1','GO-2','GO-3','GO-4','GO-5','GO-6','GO-7','GO-8','GO-9','GO-10']
+          from tools.claude_nl_results import required_results, required_status
 
           junit_path = Path(os.environ.get('JUNIT_OUT', 'reports/junit-nl-suite.xml'))
           if not junit_path.exists():
@@ -1490,37 +1348,19 @@ jobs:
           suite = root.find('./*') if localname(root.tag) == 'testsuites' else root
           cases = [] if suite is None else list(suite.findall('.//testcase'))
 
-          def id_from_case(tc):
-              name = (tc.get('name') or '').strip()
-              m = re.match(r'(NL-\d+|T-[A-Z]|GO-\d+)\b', name)
-              if m:
-                  return m.group(1)
-              so = tc.find('system-out')
-              if so is not None and so.text:
-                  m = re.search(r'\b(NL-\d+|T-[A-Z]|GO-\d+)\b', so.text)
-                  if m:
-                      return m.group(1)
-              return None
+          statuses = {tid: required_status(matches) for tid, matches in required_results(cases).items()}
+          messages = {
+              'MISSING': 'Missing NL/T tests',
+              'DUPLICATE': 'Duplicate required test IDs',
+              'FAIL': 'Failing NL/T tests',
+              'SKIPPED': 'Skipped required NL/T tests',
+          }
+          for status, message in messages.items():
+              ids = [tid for tid, result in statuses.items() if result == status]
+              if ids:
+                  print(f"::error::{message} in JUnit: {' '.join(ids)}")
 
-          # Determine status per desired ID (first occurrence wins, matching the summary builder)
-          id_status = {}
-          for tc in cases:
-              tid = id_from_case(tc)
-              if not tid or tid not in desired or tid in id_status:
-                  continue
-              ok = (tc.find('failure') is None and tc.find('error') is None)
-              id_status[tid] = ok
-
-          missing = [d for d in desired if d not in id_status]
-          failed = [d for d, ok in id_status.items() if ok is False]
-
-          if missing:
-              print(f"::error::Missing NL/T tests in JUnit: {' '.join(missing)}")
-          if failed:
-              print(f"::error::Failing NL/T tests in JUnit: {' '.join(sorted(failed))}")
-
-          # Gate: all desired must be present and passing
-          if missing or failed:
+          if any(status != 'PASS' for status in statuses.values()):
               sys.exit(1)
 
           print("NL/T CI gate passed: all required tests present and passing.")
@@ -1582,7 +1422,7 @@ jobs:
           else:
               print("_No summary section found in markdown report._")
 
-          failed_blocks = []
+          nonpassing_blocks = []
           if details_start is not None:
               i = details_start + 1
               while i < len(lines):
@@ -1593,24 +1433,28 @@ jobs:
                       while i < len(lines) and not lines[i].startswith("### "):
                           block.append(lines[i])
                           i += 1
-                      if " — FAIL" in line or " - FAIL" in line:
-                          failed_blocks.append(block)
+                      if line.endswith((" — FAIL", " — SKIPPED")):
+                          nonpassing_blocks.append(block)
                       continue
                   i += 1
 
-          if failed_blocks:
+          if nonpassing_blocks:
               print("")
-              print("## Failing Test Details")
+              print("## Failing or Skipped Test Details")
               print("")
               max_block_lines = 40
-              for block in failed_blocks:
+              for block in nonpassing_blocks:
                   if len(block) > max_block_lines:
                       block = block[:max_block_lines] + ["…(truncated)"]
                   print("\n".join(block).rstrip())
                   print("")
           else:
               print("")
-              print("_All tests passed. Full per-test details are in artifact file `reports/junit-nl-suite.md`._")
+              checklist = [line for line in prefix_lines if line.startswith('- [')]
+              if checklist and all(line.startswith('- [x]') for line in checklist):
+                  print("_All tests passed. Full per-test details are in artifact file `reports/junit-nl-suite.md`._")
+              else:
+                  print("_Missing or duplicate required test results. See the report and CI gate diagnostics._")
           PY
 
       - name: Fallback JUnit if missing
@@ -1653,6 +1497,7 @@ jobs:
             ${{ env.JUNIT_OUT }}
             ${{ env.MD_OUT }}
             reports/*_results.xml
+            reports/_staging/*_results.xml
             reports/claude-execution-output.json
             ${{ github.workspace }}/.unity-mcp/mcp-server-startup-debug.log
           retention-days: 7
